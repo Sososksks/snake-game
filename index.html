@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🐍 Snake Game</title>
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #0f0f0f;
+      font-family: Arial, sans-serif;
+      color: white;
+    }
+    h1 { margin: 0 0 10px 0; }
+    #game {
+      border: 4px solid #0f0;
+      background: #111;
+      box-shadow: 0 0 20px #0f0;
+    }
+    .info {
+      margin-top: 15px;
+      font-size: 1.2em;
+    }
+    button {
+      margin-top: 15px;
+      padding: 10px 20px;
+      font-size: 1em;
+      background: #0f0;
+      color: black;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    button:hover { background: #0c0; }
+  </style>
+</head>
+<body>
+  <h1>🐍 Snake Game</h1>
+  <canvas id="game" width="400" height="400"></canvas>
+  <div class="info">Punkte: <span id="score">0</span> | Highscore: <span id="highscore">0</span></div>
+  <button onclick="startGame()">Neues Spiel</button>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const scoreElement = document.getElementById("score");
+    const highscoreElement = document.getElementById("highscore");
+
+    const grid = 20;
+    let snake = [{x: 200, y: 200}];
+    let food = {};
+    let dx = grid;
+    let dy = 0;
+    let score = 0;
+    let gameInterval;
+    let gameOverFlag = false;
+
+    let highscore = localStorage.getItem("snakeHighscore") || 0;
+    highscoreElement.textContent = highscore;
+
+    function randomFood() {
+      food = {
+        x: Math.floor(Math.random() * (canvas.width / grid)) * grid,
+        y: Math.floor(Math.random() * (canvas.height / grid)) * grid
+      };
+    }
+
+    function draw() {
+      ctx.fillStyle = "#111";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      snake.forEach((part, i) => {
+        ctx.fillStyle = i === 0 ? "#0f0" : "#0c0";
+        ctx.fillRect(part.x, part.y, grid, grid);
+      });
+
+      ctx.fillStyle = "#f00";
+      ctx.fillRect(food.x, food.y, grid, grid);
+    }
+
+    function move() {
+      if (gameOverFlag) return;
+
+      const head = { x: snake[0].x + dx, y: snake[0].y + dy };
+
+      if (head.x < 0 || head.x >= canvas.width || head.y < 0 || head.y >= canvas.height) {
+        gameOver();
+        return;
+      }
+
+      for (let part of snake) {
+        if (head.x === part.x && head.y === part.y) {
+          gameOver();
+          return;
+        }
+      }
+
+      snake.unshift(head);
+
+      if (head.x === food.x && head.y === food.y) {
+        score += 10;
+        scoreElement.textContent = score;
+        randomFood();
+      } else {
+        snake.pop();
+      }
+
+      draw();
+    }
+
+    function gameOver() {
+      gameOverFlag = true;
+      clearInterval(gameInterval);
+      if (score > highscore) {
+        highscore = score;
+        localStorage.setItem("snakeHighscore", highscore);
+        highscoreElement.textContent = highscore;
+      }
+      alert("Game Over! Deine Punkte: " + score + "\nHighscore: " + highscore);
+    }
+
+    function startGame() {
+      snake = [{x: 200, y: 200}];
+      dx = grid;
+      dy = 0;
+      score = 0;
+      scoreElement.textContent = "0";
+      gameOverFlag = false;
+      randomFood();
+      draw();
+      clearInterval(gameInterval);
+      gameInterval = setInterval(move, 100);
+    }
+
+    document.addEventListener("keydown", e => {
+      if (gameOverFlag) return;
+      switch (e.key) {
+        case "ArrowUp":    if (dy !== grid) { dx = 0; dy = -grid; } break;
+        case "ArrowDown":  if (dy !== -grid) { dx = 0; dy = grid; } break;
+        case "ArrowLeft":  if (dx !== grid) { dx = -grid; dy = 0; } break;
+        case "ArrowRight": if (dx !== -grid) { dx = grid; dy = 0; } break;
+      }
+    });
+
+    startGame();
+  </script>
+</body>
+</html>
